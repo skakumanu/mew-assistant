@@ -6,6 +6,8 @@ All notable changes to the Mew Assistant project.
 
 ## [Unreleased]
 
+## [1.2.1] - December 14, 2026
+
 ### 🐛 Fixed
 - **Rules now use the family's own clock**
   ([docs/features/end-to-end-demo/](docs/features/end-to-end-demo/)):
