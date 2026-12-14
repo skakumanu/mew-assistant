@@ -28,6 +28,9 @@ All notable changes to the Mew Assistant project.
   through the real routes; `python -m demo.serve` serves the three screens
   on 127.0.0.1 with a fictional family. Never imported by `app/`, not in
   the production image. `tests/test_end_to_end_demo.py` runs the walkthrough
+- `pytest-benchmark` 5.3.0 → 5.3.1. 5.3.0 reads a pytest attribute that
+  pytest 9 removed, so every benchmark test errored at setup in CI and in
+  the weekly Performance Testing run
 
 ## [1.2.0] - September 9, 2026
 
