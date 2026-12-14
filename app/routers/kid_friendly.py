@@ -367,8 +367,8 @@ async def ask_about_a_session(
     )
 
     translator = translator_for(http_request.headers.get("accept-language"), current_user, db)
-    presenter = Presenter(translator, db)
     tz_name = RuleSetService(db).timezone_for_child(current_user.id)
+    presenter = Presenter(translator, db, timezone=tz_name)
 
     if outcome.auto_applied:
         message = (
@@ -415,9 +415,9 @@ async def get_today(
     verify_kid_account(current_user)
 
     translator = translator_for(http_request.headers.get("accept-language"), current_user, db)
-    presenter = Presenter(translator, db)
     service = ChangeRequestService(db)
     tz_name = RuleSetService(db).timezone_for_child(current_user.id)
+    presenter = Presenter(translator, db, timezone=tz_name)
 
     # "Today" is the kid's own day, not UTC's - an evening class stored as
     # past-midnight UTC is still this evening for them.

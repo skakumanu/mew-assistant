@@ -206,10 +206,18 @@ def family(db_session):
 
 @pytest.fixture
 def rules(db_session, family):
-    """Sarah's declared defaults, with the midday block left off by default."""
+    """
+    Sarah's declared defaults, with the midday block left off by default.
+
+    Sarah's family lives on UTC, so the hours these tests write
+    (``start_utc.replace(hour=19)``) read directly as her wall-clock hours.
+    The rule engine compares the family's own local time against her rules;
+    ``tests/test_family_timezone.py`` covers a family that is not on UTC.
+    """
     ruleset = RuleSet(
         parent_id=family["parent"].id,
         child_id=family["kid"].id,
+        timezone="UTC",
         min_notice_hours=24,
         earliest_start=time(8, 0),
         latest_end=time(18, 0),
