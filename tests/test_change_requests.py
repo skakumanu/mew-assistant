@@ -19,29 +19,29 @@ from app.database.models import (
     User,
 )
 from app.utils.auth import get_password_hash
-from app.utils.locale import DEFAULT_TIMEZONE, Translator, from_local, to_local
+from app.utils.locale import Translator, from_local, to_local
 
 from .conftest import _auth
 
 
-def _soon_today(hours=2):
+def _soon_today(tz_name, hours=2):
     """
     A moment `hours` from now, clamped to stay on today's date in the
-    family's own timezone - the `rules` fixture never sets one explicitly,
-    so it's whatever a fresh RuleSet defaults to (DEFAULT_TIMEZONE).
+    family's own timezone - pass the `rules` fixture's `timezone`.
 
     Plain `datetime.utcnow() + timedelta(hours=hours)` rolls into tomorrow
     whenever the suite happens to run within `hours` of that timezone's own
     midnight - /kid/today filters strictly to that family's own
     [midnight, midnight+1) - so a session "in 2 hours" would silently fall
     outside "today" and the test would fail for no reason connected to the
-    code under test.
+    code under test. Clamping in any other timezone than the family's
+    reopens that window.
     """
-    now_local = to_local(datetime.utcnow().replace(microsecond=0), DEFAULT_TIMEZONE)
+    now_local = to_local(datetime.utcnow().replace(microsecond=0), tz_name)
     start_local = now_local + timedelta(hours=hours)
     if start_local.date() != now_local.date():
         start_local = now_local.replace(hour=23, minute=59, second=0)
-    return from_local(start_local, DEFAULT_TIMEZONE)
+    return from_local(start_local, tz_name)
 
 
 class TestAutoApply:
@@ -602,7 +602,7 @@ class TestParentInitiated:
 
 class TestKidToday:
     def test_today_lists_the_days_cards(self, client, db_session, family, rules):
-        start = _soon_today()
+        start = _soon_today(rules.timezone)
         row = ScheduledSession(
             child_id=family["kid"].id,
             provider_org_id=family["org"].id,
@@ -626,7 +626,7 @@ class TestKidToday:
     def test_a_card_with_an_open_request_shows_a_status_instead_of_buttons(
         self, client, db_session, family, rules
     ):
-        start = _soon_today()
+        start = _soon_today(rules.timezone)
         row = ScheduledSession(
             child_id=family["kid"].id,
             provider_org_id=family["org"].id,
