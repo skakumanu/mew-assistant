@@ -6,6 +6,14 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 ---
 
+## Coming in the next release
+
+- Your rules now follow your own clock. Before, a change that fit "only
+  between 8am and 6pm" could still come to you for a decision if you live
+  outside the central US, and the suggested times could look odd. Now a
+  change that fits your hours just happens, and every suggested time is a
+  real time in your day.
+
 ## August 24, 2026
 
 - Your child, your care team, and you can now all see the same schedule.
