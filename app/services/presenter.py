@@ -169,7 +169,12 @@ class Presenter:
         if session is None:
             return ""
         when = self.t.when(self._local(session.start_utc))
-        person = session.person.display_name if session.person else ""
+        # A session read from a provider's calendar often names no one
+        # therapist; the provider's own name reads better than "with ".
+        if session.person:
+            person = session.person.display_name
+        else:
+            person = session.org.name if session.org else ""
 
         if kind == ChangeKind.CANCEL.value:
             return self.t.t("parent.detail_skip", when=when, person=person)

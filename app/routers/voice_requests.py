@@ -116,7 +116,7 @@ async def submit_spoken_request(
         new_provider_person_id=payload.new_provider_person_id,
     )
 
-    presenter = Presenter(translator, db)
+    presenter = Presenter(translator, db, timezone=tz_name)
     reasons_text = translator.reasons(outcome.reason_codes)
 
     if outcome.auto_applied:

@@ -63,6 +63,20 @@ See `CHANGELOG.md` for the full, dated history.
 
 ---
 
+## Try it in five minutes
+
+No accounts, no keys, nothing to pay for. After `pip install -r requirements.txt`:
+
+```bash
+python -m demo.walkthrough   # watch one family's week, start to finish
+python -m demo.serve         # then open http://127.0.0.1:8888/demo
+```
+
+See [`demo/README.md`](demo/README.md) for what each one shows and what is
+a stand-in.
+
+---
+
 ## For developers
 
 **Local development:**

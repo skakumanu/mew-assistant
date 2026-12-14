@@ -59,11 +59,12 @@ async def submit_change_request(
     )
 
     translator = translator_for(request.headers.get("accept-language"), current_user, db)
-    presenter = Presenter(translator, db)
+    # Alternatives are labelled in the family's own time, not the server's.
+    tz_name = RuleSetService(db).timezone_for_child(outcome.session.child_id)
+    presenter = Presenter(translator, db, timezone=tz_name)
     session_out = presenter.session(outcome.session)
 
     if outcome.auto_applied:
-        tz_name = RuleSetService(db).timezone_for_child(outcome.session.child_id)
         message = _applied_message(translator, outcome, kind, current_user, tz_name)
         return ChangeRequestOut(
             auto_applied=True,

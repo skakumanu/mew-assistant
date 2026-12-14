@@ -44,7 +44,7 @@ python-dateutil==2.9.0.post0
 pytz==2026.3.post1
 bleach==6.4.0
 pytest-asyncio==1.4.0
-pytest-benchmark==5.3.0
+pytest-benchmark==5.3.1
 
 # Transitive deps pinned directly to close CVEs flagged by OSV Scanner.
 # None of these are imported by this app's own code - they ride in via

@@ -6,6 +6,32 @@ All notable changes to the Mew Assistant project.
 
 ## [Unreleased]
 
+### 🐛 Fixed
+- **Rules now use the family's own clock**
+  ([docs/features/end-to-end-demo/](docs/features/end-to-end-demo/)):
+  `ChangeRequestService.submit` used to hand the rule engine UTC times, so
+  wall-clock rules ("only between 8am and 6pm", the lunch block, allowed
+  weekdays) were judged in UTC. For a Chicago family any session ending
+  after noon local time was parked for no reason, and alternatives could
+  land overnight. The service now converts to `RuleSet.timezone` before
+  the (unchanged, still pure) engine runs and converts alternatives back to
+  UTC before storing them. `tests/test_family_timezone.py`
+- Times in `POST /requests`, `POST /kid/ask`, `GET /kid/today` and the
+  voice request route are labelled in the family's timezone, not Chicago's
+- A parent's card names the provider when a session has no single
+  therapist, instead of ending in "with "
+
+### 🧪 Developer experience
+- **`demo/`: a free, local, end-to-end run of the whole loop.**
+  `python -m demo.walkthrough` plays parent, kid and provider through setup,
+  an allowed change, a parked change and the parent's one-tap choice, all
+  through the real routes; `python -m demo.serve` serves the three screens
+  on 127.0.0.1 with a fictional family. Never imported by `app/`, not in
+  the production image. `tests/test_end_to_end_demo.py` runs the walkthrough
+- `pytest-benchmark` 5.3.0 → 5.3.1. 5.3.0 reads a pytest attribute that
+  pytest 9 removed, so every benchmark test errored at setup in CI and in
+  the weekly Performance Testing run
+
 ## [1.2.0] - September 9, 2026
 
 ### 🔌 Integrations
