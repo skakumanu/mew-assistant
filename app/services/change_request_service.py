@@ -37,6 +37,7 @@ from ..database.models import (
     ScheduledSession,
     User,
 )
+from ..utils.locale import DEFAULT_TIMEZONE, from_local, to_local
 from . import rule_engine as engine
 from .notification_service import NotificationService
 from .ruleset_service import RuleSetService
@@ -107,20 +108,26 @@ class ChangeRequestService:
 
         ruleset = self.rules.get_or_create(parent.id, child.id)
         engine_rules = self.rules.to_engine_rules(ruleset)
-        engine_session = self.rules.to_engine_session(session)
-        week = self._week_sessions(session, new_start or session.start_utc)
+
+        # The parent's rules are wall-clock rules ("nothing past 6pm"), but
+        # every stored moment is UTC. The engine stays pure and compares
+        # plain times, so it is handed the family's own local times here and
+        # its alternatives are turned back into UTC before they are stored.
+        tz_name = ruleset.timezone or DEFAULT_TIMEZONE
+        engine_session = self.rules.to_engine_session(session, tz_name)
+        week = self._week_sessions(session, new_start or session.start_utc, tz_name)
 
         request = engine.ChangeRequest(
             kind=engine.RequestKind(kind.value),
             session_id=str(session.id),
             requested_by=requested_by.value,
-            new_start=new_start,
+            new_start=to_local(new_start, tz_name),
             new_provider_person_id=(
                 str(new_provider_person_id) if new_provider_person_id is not None else None
             ),
         )
 
-        evaluator = engine.RuleEngine(engine_rules, now=now)
+        evaluator = engine.RuleEngine(engine_rules, now=to_local(now, tz_name))
         evaluation = evaluator.evaluate(request, engine_session, week)
 
         if evaluation.passed:
@@ -136,7 +143,10 @@ class ChangeRequestService:
                 ruleset=ruleset,
             )
 
-        alternatives = evaluator.alternatives(request, engine_session, week)
+        alternatives = [
+            engine.Alternative(start=from_local(alt.start, tz_name), reason_rank=alt.reason_rank)
+            for alt in evaluator.alternatives(request, engine_session, week)
+        ]
         return self._park_for_parent(
             session=session,
             child=child,
@@ -380,12 +390,14 @@ class ChangeRequestService:
                 detail="That therapist works for a different organisation",
             )
 
-    def _week_sessions(self, session: ScheduledSession, around: datetime) -> List[engine.Session]:
+    def _week_sessions(
+        self, session: ScheduledSession, around: datetime, tz_name: Optional[str] = None
+    ) -> List[engine.Session]:
         """Everything the engine needs for buffer checks and weekly caps."""
         window_start = around - timedelta(days=WEEK_WINDOW_DAYS_BEFORE)
         window_end = around + timedelta(days=WEEK_WINDOW_DAYS_AFTER)
         rows = self.sessions_for_child(session.child_id, window_start, window_end)
-        return [self.rules.to_engine_session(row) for row in rows]
+        return [self.rules.to_engine_session(row, tz_name) for row in rows]
 
     async def _apply_now(
         self,

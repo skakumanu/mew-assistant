@@ -26,7 +26,7 @@ from ..database.models import (
     User,
     WeeklyCap,
 )
-from ..utils.locale import DEFAULT_TIMEZONE
+from ..utils.locale import DEFAULT_TIMEZONE, to_local
 from . import rule_engine as engine
 
 logger = logging.getLogger(__name__)
@@ -148,11 +148,16 @@ class RuleSetService:
         )
 
     @staticmethod
-    def to_engine_session(row: ScheduledSession) -> engine.Session:
-        """Convert a stored session into the engine's view of it."""
+    def to_engine_session(row: ScheduledSession, tz_name: Optional[str] = None) -> engine.Session:
+        """
+        Convert a stored session into the engine's view of it.
+
+        With ``tz_name``, the start is the family's wall-clock time, which is
+        what the engine's hour, weekday and protected-block rules mean.
+        """
         return engine.Session(
             id=str(row.id),
-            start=row.start_utc,
+            start=to_local(row.start_utc, tz_name) if tz_name else row.start_utc,
             duration_minutes=row.duration_minutes,
             activity_type=row.activity_type,
             provider_org_id=str(row.provider_org_id or ""),
