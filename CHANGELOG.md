@@ -7,6 +7,16 @@ All notable changes to the Mew Assistant project.
 ## [Unreleased]
 
 
+## [1.3.1] - December 18, 2026
+
+### 🐛 Fixed
+- **Moving a session from the screens failed with a server error.** 1.3.0's
+  past-time check compared the screens' `toISOString()` time ("...Z") with
+  the plain UTC "now" and raised `TypeError`. `ChangeRequestService.submit()`
+  now turns any zoned time into plain UTC first (`locale.as_utc`), and
+  `/voice/requests` does the same before building its read-back.
+
+
 ## [1.3.0] - December 17, 2026
 
 ### 🛡️ Safer for families with more than one child

@@ -37,7 +37,7 @@ from ..database.models import (
     ScheduledSession,
     User,
 )
-from ..utils.locale import DEFAULT_TIMEZONE, from_local, to_local
+from ..utils.locale import DEFAULT_TIMEZONE, as_utc, from_local, to_local
 from . import rule_engine as engine
 from .notification_service import NotificationService
 from .ruleset_service import RuleSetService
@@ -88,6 +88,7 @@ class ChangeRequestService:
         now: Optional[datetime] = None,
     ) -> ChangeOutcome:
         """Evaluate a proposed change and either apply it or park it."""
+        new_start = as_utc(new_start)
         session = self._load_session(session_id)
         requested_by = self._authorize(actor, session)
         child, parent = self._family(session)
