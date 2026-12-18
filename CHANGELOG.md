@@ -6,6 +6,28 @@ All notable changes to the Mew Assistant project.
 
 ## [Unreleased]
 
+### 📱 iPhone shortcut key
+([docs/IPHONE_SHORTCUT.md](docs/IPHONE_SHORTCUT.md))
+- **A key a shortcut can use.** A phone shortcut cannot read the screens'
+  HttpOnly sign-in cookie, so a parent can make one key on the Rules tab
+  (`POST/GET/DELETE /voice/shortcut-key`). Making a new key turns the old
+  one off; the key is shown once, stored only as its HMAC fingerprint
+  (scope `voice_requests`), and lasts 365 days.
+- **Narrow on purpose.** The key is accepted only by `get_voice_user`, used
+  by `POST /voice/requests` and the new `GET /voice/sessions` and
+  `GET /voice/sessions/menu` (label to id, for "Choose from List"). Every
+  other route, approving included, still uses `get_current_user`, which
+  refuses it.
+
+## [1.3.1] - December 18, 2026
+
+### 🐛 Fixed
+- **Moving a session from the screens failed with a server error.** 1.3.0's
+  past-time check compared the screens' `toISOString()` time ("...Z") with
+  the plain UTC "now" and raised `TypeError`. `ChangeRequestService.submit()`
+  now turns any zoned time into plain UTC first (`locale.as_utc`), and
+  `/voice/requests` does the same before building its read-back.
+
 
 ## [1.3.0] - December 17, 2026
 

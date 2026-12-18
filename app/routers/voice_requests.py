@@ -29,8 +29,8 @@ from ..schemas.change_request import ChangeRequestOut
 from ..services.change_request_service import ChangeRequestService
 from ..services.presenter import Presenter
 from ..services.ruleset_service import RuleSetService
-from ..utils.auth import get_current_user
-from ..utils.locale import to_local
+from ..utils.auth import get_current_user, get_voice_user
+from ..utils.locale import as_utc, to_local
 from ..utils.locale_context import translator_for
 
 logger = logging.getLogger(__name__)
@@ -77,16 +77,22 @@ def _readback(
 async def submit_spoken_request(
     payload: VoiceChangeRequest,
     http_request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_voice_user),
     db: DbSession = Depends(get_db),
 ):
     """
     Ask for a change out loud.
 
+    Accepts a signed-in person or the parent's iPhone shortcut key.
+
     Call once to hear the request read back; call again with
     ``confirmed: true`` to send it. The reply is the same sentence in both
     channels - spoken and on screen - never one without the other.
     """
+    # An iPhone sends its own offset; the read-back must use the same UTC
+    # moment the request will be stored at.
+    payload.new_start = as_utc(payload.new_start)
+
     try:
         kind = ChangeKind(payload.kind)
     except ValueError:

@@ -3,7 +3,8 @@
 > current app. Kept for historical reference only — see
 > `app/routers/voice_platforms.py` for the current webhook-based
 > integration. Do not follow these steps for the app as it exists
-> today.
+> today. To set up an iPhone shortcut for the current app, follow
+> [`IPHONE_SHORTCUT.md`](IPHONE_SHORTCUT.md).
 
 # 📱 Siri Setup Guide for Mew Assistant
 
