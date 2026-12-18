@@ -157,25 +157,31 @@ class TestSmartSuggestions:
 
     def test_optimize_schedule_order(self, ai_service):
         """Test optimization of schedule ordering"""
+        # Anchored to tomorrow morning so all three land on one date. Built
+        # from "now", the test failed whenever it ran within three hours of
+        # midnight, because the later schedule fell on the next day.
+        base = (datetime.now() + timedelta(days=1)).replace(
+            hour=9, minute=0, second=0, microsecond=0
+        )
         schedules = [
             ScheduleCreate(
                 title="Location C",
-                start_time=datetime.now() + timedelta(hours=3),
-                end_time=datetime.now() + timedelta(hours=4),
+                start_time=base + timedelta(hours=3),
+                end_time=base + timedelta(hours=4),
                 location="789 Oak St",
                 user_id=1,
             ),
             ScheduleCreate(
                 title="Location A",
-                start_time=datetime.now() + timedelta(hours=1),
-                end_time=datetime.now() + timedelta(hours=2),
+                start_time=base + timedelta(hours=1),
+                end_time=base + timedelta(hours=2),
                 location="123 Main St",
                 user_id=1,
             ),
             ScheduleCreate(
                 title="Location B",
-                start_time=datetime.now() + timedelta(hours=2),
-                end_time=datetime.now() + timedelta(hours=3),
+                start_time=base + timedelta(hours=2),
+                end_time=base + timedelta(hours=3),
                 location="456 Elm Ave",
                 user_id=1,
             ),
