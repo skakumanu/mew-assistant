@@ -37,6 +37,7 @@ class ReasonCode(str, Enum):
     MAX_PER_WEEK = "max_per_week"
     CANCEL_NEEDS_APPROVAL = "cancel_needs_approval"
     OUTSIDE_ALLOWED_DAYS = "outside_allowed_days"
+    SIBLING_OVERLAP = "sibling_overlap"
 
 
 class RequestKind(str, Enum):
@@ -74,6 +75,32 @@ class ProtectedBlock:
 
     def applies_on(self, day: date) -> bool:
         return self.weekdays is None or day.weekday() in self.weekdays
+
+    @property
+    def overnight(self) -> bool:
+        """A block such as 9pm to 7am, which ends on the day after it starts."""
+        return self.end <= self.start
+
+    def overlaps(self, start: datetime, end: datetime) -> bool:
+        """
+        Whether ``start``-``end`` touches this block on any day it applies.
+
+        An overnight block belongs to the day it starts on, so a 9pm-7am
+        "sleep" block set for Fridays also covers early Saturday morning.
+        """
+        first = start.date() - timedelta(days=1)
+        last = end.date()
+        day = first
+        while day <= last:
+            if self.applies_on(day):
+                b_start = datetime.combine(day, self.start)
+                b_end = datetime.combine(day, self.end)
+                if self.overnight:
+                    b_end += timedelta(days=1)
+                if start < b_end and b_start < end:
+                    return True
+            day += timedelta(days=1)
+        return False
 
 
 @dataclass
@@ -138,8 +165,16 @@ class RuleEngine:
         request: ChangeRequest,
         session: Session,
         week: Iterable[Session],
+        siblings: Iterable[Session] = (),
     ) -> Evaluation:
-        """Return pass/fail plus the reason codes for every rule that failed."""
+        """
+        Return pass/fail plus the reason codes for every rule that failed.
+
+        ``siblings`` are the sessions of the family's other children. One
+        parent usually drives, waits and picks up for all of them, so a time
+        that lands on (or within the buffer of) a brother's or sister's
+        session never applies on its own: it goes to the parent.
+        """
         r = self.rules
         reasons: List[ReasonCode] = []
 
@@ -161,31 +196,35 @@ class RuleEngine:
 
         # One code covers the whole allowed-hours window: the locale string for
         # LATEST_END reads "outside the allowed hours" for exactly this reason.
-        if r.latest_end is not None and end.time() > r.latest_end:
+        # Compare whole moments, not clock faces: a session that runs past
+        # midnight ends at 00:30, which is "earlier" than 6pm as a time of
+        # day but is still far past the allowed end.
+        if r.latest_end is not None and end > datetime.combine(start.date(), r.latest_end):
             reasons.append(ReasonCode.LATEST_END)
         elif r.earliest_start is not None and start.time() < r.earliest_start:
             reasons.append(ReasonCode.LATEST_END)
 
-        for block in r.protected_blocks:
-            if not block.applies_on(start.date()):
-                continue
-            b_start = datetime.combine(start.date(), block.start)
-            b_end = datetime.combine(start.date(), block.end)
-            if start < b_end and b_start < end:
-                reasons.append(ReasonCode.PROTECTED_BLOCK)
-                break
+        if any(block.overlaps(start, end) for block in r.protected_blocks):
+            reasons.append(ReasonCode.PROTECTED_BLOCK)
 
         if r.require_same_provider_person and provider_person != session.provider_person_id:
             reasons.append(ReasonCode.SAME_PROVIDER)
 
+        pad = timedelta(minutes=r.buffer_minutes or 0)
         if r.buffer_minutes is not None:
-            pad = timedelta(minutes=r.buffer_minutes)
             for other in week:
                 if other.id == session.id:
                     continue
                 if start < other.end + pad and other.start < end + pad:
                     reasons.append(ReasonCode.BUFFER)
                     break
+
+        for other in siblings:
+            if other.id == session.id:
+                continue
+            if start < other.end + pad and other.start < end + pad:
+                reasons.append(ReasonCode.SIBLING_OVERLAP)
+                break
 
         if r.max_sessions_per_week:
             cap = r.max_sessions_per_week.get(session.activity_type)
@@ -212,15 +251,20 @@ class RuleEngine:
         limit: int = 3,
         horizon_days: int = 7,
         one_per_day: bool = True,
+        siblings: Iterable[Session] = (),
     ) -> List[Alternative]:
         """
         Compliant slots nearest to what was asked for. The design shows
         exactly three, each on a different day, closest first.
+
+        A slot that has already started is never offered, even when the
+        notice rule is switched off.
         """
         if request.kind is RequestKind.CANCEL:
             return []
 
         week = list(week)
+        siblings = list(siblings)
         target = request.new_start or session.start
         earliest = self.rules.earliest_start or time(0, 0)
         latest = self.rules.latest_end or time(23, 59)
@@ -244,6 +288,8 @@ class RuleEngine:
                 break
             if one_per_day and cand.date() in used_days:
                 continue
+            if cand <= self.now:
+                continue
             probe = ChangeRequest(
                 kind=RequestKind.MOVE,
                 session_id=session.id,
@@ -251,7 +297,7 @@ class RuleEngine:
                 new_start=cand,
                 new_provider_person_id=session.provider_person_id,
             )
-            if self.evaluate(probe, session, week).passed:
+            if self.evaluate(probe, session, week, siblings).passed:
                 out.append(Alternative(start=cand, reason_rank=len(out)))
                 used_days.add(cand.date())
         return out

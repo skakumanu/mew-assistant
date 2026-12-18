@@ -179,7 +179,8 @@
     "buffer": "दूसरे सत्र के बहुत करीब",
     "max_per_week": "साप्ताहिक सीमा से अधिक",
     "cancel_needs_approval": "रद्द करने के लिए अनुमति जरूरी",
-    "outside_allowed_days": "यह दिन अनुमत नहीं है"
+    "outside_allowed_days": "यह दिन अनुमत नहीं है",
+    "sibling_overlap": "दूसरे बच्चे के सत्र से टकराता है"
   },
   "blocks": {
     "block.midday": "दोपहर का सुरक्षित समय",

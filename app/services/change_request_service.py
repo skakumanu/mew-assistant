@@ -105,6 +105,13 @@ class ChangeRequestService:
             )
         if new_provider_person_id is not None:
             self._validate_provider_person(new_provider_person_id, session)
+        if kind is ChangeKind.MOVE and new_start is not None and new_start <= now:
+            # With the notice rule switched off, a time in the past would
+            # otherwise "pass" every rule and move a session into history.
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="That time has already passed",
+            )
 
         ruleset = self.rules.get_or_create(parent.id, child.id)
         engine_rules = self.rules.to_engine_rules(ruleset)
@@ -115,7 +122,9 @@ class ChangeRequestService:
         # its alternatives are turned back into UTC before they are stored.
         tz_name = ruleset.timezone or DEFAULT_TIMEZONE
         engine_session = self.rules.to_engine_session(session, tz_name)
-        week = self._week_sessions(session, new_start or session.start_utc, tz_name)
+        around = new_start or session.start_utc
+        week = self._week_sessions(session, around, tz_name)
+        siblings = self._sibling_sessions(session, child, parent, around, tz_name)
 
         request = engine.ChangeRequest(
             kind=engine.RequestKind(kind.value),
@@ -128,7 +137,12 @@ class ChangeRequestService:
         )
 
         evaluator = engine.RuleEngine(engine_rules, now=to_local(now, tz_name))
-        evaluation = evaluator.evaluate(request, engine_session, week)
+        evaluation = evaluator.evaluate(request, engine_session, week, siblings)
+
+        # The newest ask on a session is the one that counts. An older card
+        # still waiting on the parent would otherwise let them approve a
+        # change made against a schedule that no longer exists.
+        self._supersede_pending(session, actor, requested_by)
 
         if evaluation.passed:
             return await self._apply_now(
@@ -145,7 +159,7 @@ class ChangeRequestService:
 
         alternatives = [
             engine.Alternative(start=from_local(alt.start, tz_name), reason_rank=alt.reason_rank)
-            for alt in evaluator.alternatives(request, engine_session, week)
+            for alt in evaluator.alternatives(request, engine_session, week, siblings=siblings)
         ]
         return self._park_for_parent(
             session=session,
@@ -192,8 +206,29 @@ class ChangeRequestService:
         self._notify_requester(request, session)
         return session
 
+    def ensure_still_applies(
+        self, request: ApprovalRequest, now: Optional[datetime] = None
+    ) -> None:
+        """
+        Refuse to approve a move "as asked" once its time has passed.
+
+        Called before the approval is recorded, so a refused approval leaves
+        the request exactly as it was.
+        """
+        now = now or datetime.utcnow()
+        kind = ChangeKind(request.change_kind or ChangeKind.MOVE.value)
+        if kind is ChangeKind.MOVE and request.new_start_utc and request.new_start_utc <= now:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="That time has already passed. Choose another time or deny the request.",
+            )
+
     async def choose_alternative(
-        self, request: ApprovalRequest, parent: User, index: int
+        self,
+        request: ApprovalRequest,
+        parent: User,
+        index: int,
+        now: Optional[datetime] = None,
     ) -> ScheduledSession:
         """
         Parent picked one of the three compliant alternatives.
@@ -211,6 +246,7 @@ class ChangeRequestService:
         chosen = options[index]
         session = self._load_session(request.scheduled_session_id)
         new_start = datetime.fromisoformat(chosen["start"])
+        self._ensure_alternative_still_fits(request, session, new_start, now or datetime.utcnow())
 
         # Picking an alternative always resolves to a move at a compliant
         # time, even when the request that failed was a swap or a cancel.
@@ -398,6 +434,148 @@ class ChangeRequestService:
         window_end = around + timedelta(days=WEEK_WINDOW_DAYS_AFTER)
         rows = self.sessions_for_child(session.child_id, window_start, window_end)
         return [self.rules.to_engine_session(row, tz_name) for row in rows]
+
+    def _sibling_sessions(
+        self,
+        session: ScheduledSession,
+        child: User,
+        parent: User,
+        around: datetime,
+        tz_name: Optional[str] = None,
+    ) -> List[engine.Session]:
+        """
+        The family's other children's sessions near ``around``.
+
+        One parent usually drives, waits and picks up for every child, so a
+        brother's or sister's session is as much a conflict as the child's
+        own. Their IDs are prefixed so they can never be mistaken for the
+        session being moved.
+        """
+        sibling_ids = [
+            row.id
+            for row in self.db.query(User.id)
+            .filter(User.parent_id == parent.id, User.id != child.id)
+            .all()
+        ]
+        if not sibling_ids:
+            return []
+        window_start = around - timedelta(days=WEEK_WINDOW_DAYS_BEFORE)
+        window_end = around + timedelta(days=WEEK_WINDOW_DAYS_AFTER)
+        rows = (
+            self.db.query(ScheduledSession)
+            .filter(
+                ScheduledSession.child_id.in_(sibling_ids),
+                ScheduledSession.is_cancelled.is_(False),
+                ScheduledSession.start_utc >= window_start,
+                ScheduledSession.start_utc < window_end,
+            )
+            .order_by(ScheduledSession.start_utc.asc())
+            .all()
+        )
+        out = []
+        for row in rows:
+            view = self.rules.to_engine_session(row, tz_name)
+            out.append(
+                engine.Session(
+                    id=f"sibling-{view.id}",
+                    start=view.start,
+                    duration_minutes=view.duration_minutes,
+                    activity_type=view.activity_type,
+                    provider_org_id=view.provider_org_id,
+                    provider_person_id=view.provider_person_id,
+                )
+            )
+        return out
+
+    def _supersede_pending(
+        self, session: ScheduledSession, actor: User, requested_by: RequestedBy
+    ) -> None:
+        """Retire every card still waiting on this session; a newer ask replaces it."""
+        waiting = (
+            self.db.query(ApprovalRequest)
+            .filter(
+                ApprovalRequest.scheduled_session_id == session.id,
+                ApprovalRequest.status == ApprovalStatus.PENDING,
+            )
+            .all()
+        )
+        for old in waiting:
+            old.status = ApprovalStatus.EXPIRED
+            old.processed_at = datetime.utcnow()
+            self._audit(
+                old.id,
+                "superseded",
+                actor.id,
+                old_status=ApprovalStatus.PENDING.value,
+                new_status=ApprovalStatus.EXPIRED.value,
+                notes=f"replaced by a newer {requested_by.value} request on the same session",
+            )
+        if waiting:
+            self.db.commit()
+
+    def _ensure_alternative_still_fits(
+        self,
+        request: ApprovalRequest,
+        session: ScheduledSession,
+        new_start: datetime,
+        now: datetime,
+    ) -> None:
+        """
+        Alternatives are worked out when the card is made, and the parent may
+        tap one days later. Re-check the slot against the schedule as it is
+        now; if it no longer fits, refresh the card's times and say so
+        instead of applying a time that clashes.
+        """
+        child, parent = self._family(session)
+        ruleset = self.rules.get_or_create(parent.id, child.id)
+        engine_rules = self.rules.to_engine_rules(ruleset)
+        tz_name = ruleset.timezone or DEFAULT_TIMEZONE
+        engine_session = self.rules.to_engine_session(session, tz_name)
+        week = self._week_sessions(session, new_start, tz_name)
+        siblings = self._sibling_sessions(session, child, parent, new_start, tz_name)
+        evaluator = engine.RuleEngine(engine_rules, now=to_local(now, tz_name))
+        probe = engine.ChangeRequest(
+            kind=engine.RequestKind.MOVE,
+            session_id=str(session.id),
+            requested_by=request.requested_by or RequestedBy.PARENT.value,
+            new_start=to_local(new_start, tz_name),
+            new_provider_person_id=engine_session.provider_person_id,
+        )
+        # The parent is the one deciding now, so the notice rule (which
+        # protects them from short-notice asks) no longer applies to their
+        # own pick. Every other rule, and the clock, still does.
+        still_broken = [
+            code
+            for code in evaluator.evaluate(probe, engine_session, week, siblings).reasons
+            if code is not engine.ReasonCode.MIN_NOTICE
+        ]
+        if new_start > now and not still_broken:
+            return
+
+        asked_for = request.new_start_utc or session.start_utc
+        original = engine.ChangeRequest(
+            kind=engine.RequestKind.MOVE,
+            session_id=str(session.id),
+            requested_by=probe.requested_by,
+            new_start=to_local(asked_for, tz_name),
+            new_provider_person_id=engine_session.provider_person_id,
+        )
+        fresh = evaluator.alternatives(original, engine_session, week, siblings=siblings)
+        request.alternatives = [
+            {"start": from_local(alt.start, tz_name).isoformat(), "rank": alt.reason_rank}
+            for alt in fresh
+        ] or None
+        self.db.commit()
+        self._audit(
+            request.id,
+            "alternatives_refreshed",
+            parent.id,
+            notes=f"alternative at {new_start.isoformat()} no longer fits",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That time is no longer free. The card now shows new times.",
+        )
 
     async def _apply_now(
         self,

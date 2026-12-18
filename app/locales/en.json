@@ -179,7 +179,8 @@
     "buffer": "too close to another session",
     "max_per_week": "over the weekly limit",
     "cancel_needs_approval": "cancelling needs your okay",
-    "outside_allowed_days": "not an allowed day"
+    "outside_allowed_days": "not an allowed day",
+    "sibling_overlap": "clashes with another child's session"
   },
   "blocks": {
     "block.midday": "the protected midday block",

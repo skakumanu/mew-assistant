@@ -135,6 +135,11 @@ English. The codes are locked:
 
 `min_notice` · `latest_end` · `protected_block` · `same_provider` · `buffer` ·
 `max_per_week` · `cancel_needs_approval` · `outside_allowed_days`
+· `sibling_overlap`
+
+`sibling_overlap` (added Dec 2026) means the proposed time lands on, or within
+the buffer of, a session of another child of the same parent. One parent
+usually drives and waits for every child, so such a change goes to them.
 
 `latest_end` covers the whole allowed-hours window — too early and too late
 alike — which is why its string reads "outside the allowed hours".
