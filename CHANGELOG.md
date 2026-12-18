@@ -6,6 +6,30 @@ All notable changes to the Mew Assistant project.
 
 ## [Unreleased]
 
+
+## [1.3.0] - December 17, 2026
+
+### 🛡️ Safer for families with more than one child
+([docs/features/family-scheduling-hardening/](docs/features/family-scheduling-hardening/))
+- **Siblings count as conflicts.** A change that lands on, or within the
+  buffer of, another child's session (same parent) is parked with the new
+  reason code `sibling_overlap`, and its alternatives step around the
+  sibling. `RuleEngine.evaluate/alternatives(..., siblings=...)`
+- **The newest ask wins.** `submit()` retires older pending requests on the
+  same session (status `expired`, audit `superseded`), so a parent can no
+  longer approve a change made against an old schedule.
+- **Tapped alternatives are re-checked.** `choose_alternative()` re-runs the
+  rules (all but notice) and siblings; a slot taken since answers 409 and the
+  card's alternatives are refreshed.
+- **Nothing lands in the past.** `submit()` refuses a past move even with the
+  notice rule off, alternatives skip past slots, and "allow anyway" is refused
+  once its time has passed (`ensure_still_applies`).
+
+### 🐛 Fixed
+- A session running past midnight passed the latest-end rule.
+- Protected blocks that cross midnight (9pm to 7am) were never enforced.
+
+
 ## [1.2.1] - December 14, 2026
 
 ### 🐛 Fixed

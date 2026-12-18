@@ -42,3 +42,18 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
   outside the central US, and the suggested times could look odd. Now a
   change that fits your hours just happens, and every suggested time is a
   real time in your day.
+
+## December 17, 2026
+
+- Mew now looks at all your children's schedules together. If a change for
+  one child would clash with a brother's or sister's session, or leave you
+  no time to get between them, it comes to you instead of just happening,
+  and the suggested times avoid the clash.
+- If two changes are asked for the same session, only the newest one waits
+  for you, so you never approve something that's out of date.
+- When you pick a suggested time a while after it was offered, Mew checks it
+  is still free first. If it isn't, nothing changes and you get fresh times.
+- Mew never moves a session to a time that has already passed.
+- Evening and overnight quiet times (like 9pm to 7am) are now respected, and
+  a session can no longer slip past your latest time by running past
+  midnight.

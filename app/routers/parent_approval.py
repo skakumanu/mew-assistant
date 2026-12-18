@@ -144,6 +144,12 @@ async def approve_request(
 
     approval_service = ApprovalService(db)
 
+    # A move "as asked" whose time has already passed is refused before the
+    # approval is recorded, so the card stays as it was.
+    pending = db.query(ApprovalRequest).filter(ApprovalRequest.id == request_id).first()
+    if pending is not None and pending.scheduled_session_id and pending.parent_id == current_user.id:
+        ChangeRequestService(db).ensure_still_applies(pending)
+
     # Get client info for audit trail
     ip_address = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
