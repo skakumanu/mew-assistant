@@ -118,6 +118,20 @@ def to_local(moment: Optional[datetime], tz_name: str) -> Optional[datetime]:
     return aware.replace(tzinfo=None)
 
 
+def as_utc(moment: Optional[datetime]) -> Optional[datetime]:
+    """
+    A moment from a client, as the plain UTC time every stored moment uses.
+
+    Screens send ``toISOString()`` ("...Z") and phones send their own offset
+    ("...-08:00"); both arrive as timezone-aware datetimes, which cannot be
+    compared with the plain UTC moments in the database. A moment with no
+    zone is already taken to be UTC and is returned unchanged.
+    """
+    if moment is None or moment.tzinfo is None:
+        return moment
+    return moment.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
+
 def from_local(moment: Optional[datetime], tz_name: str) -> Optional[datetime]:
     """The inverse of to_local - a family's wall-clock moment, back to UTC."""
     if moment is None:
