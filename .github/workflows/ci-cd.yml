@@ -49,8 +49,12 @@ jobs:
       # rule_engine.py 100%/change_request_service.py 92%) minus a small
       # margin, not a guessed round number - see
       # docs/features/adopt-engineering-discipline-practices/plan.md.
+      # tests/test_family_scheduling.py drives the same two modules (sibling
+      # clashes, superseded requests, re-checked alternatives) and brings the
+      # combined figure to 95.64%; the floor is unchanged.
       run: |
         pytest tests/test_rule_engine.py tests/test_change_requests.py \
+          tests/test_family_scheduling.py \
           --override-ini=addopts= \
           --cov=app.services.rule_engine --cov=app.services.change_request_service \
           --cov-report=term-missing --cov-fail-under=94.5
