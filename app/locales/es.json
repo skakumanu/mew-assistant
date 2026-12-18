@@ -179,7 +179,8 @@
     "buffer": "demasiado cerca de otra sesión",
     "max_per_week": "supera el límite semanal",
     "cancel_needs_approval": "cancelar necesita tu permiso",
-    "outside_allowed_days": "no es un día permitido"
+    "outside_allowed_days": "no es un día permitido",
+    "sibling_overlap": "coincide con la sesión de otro hijo"
   },
   "blocks": {
     "block.midday": "el bloque protegido del mediodía",

@@ -221,6 +221,7 @@ class TestReasonCodes:
             "max_per_week",
             "cancel_needs_approval",
             "outside_allowed_days",
+            "sibling_overlap",
         }
 
 
@@ -307,3 +308,113 @@ class TestAlternatives:
         options = engine.alternatives(move(session, datetime(2026, 9, 10, 16, 0)), session, [])
 
         assert options == []
+
+
+class TestFamilyScheduleEdges:
+    """Edges that matter when one parent runs several children's weeks."""
+
+    def test_a_session_running_past_midnight_breaks_the_latest_end(self):
+        session = a_session(duration_minutes=120)
+        engine = RuleEngine(a_ruleset(min_notice_hours=None, latest_end=time(22, 0)), now=NOW)
+
+        result = engine.evaluate(move(session, datetime(2026, 9, 10, 23, 0)), session, [])
+
+        assert ReasonCode.LATEST_END in result.reasons
+
+    def test_an_overnight_block_covers_the_late_evening(self):
+        session = a_session(duration_minutes=60)
+        sleep = ProtectedBlock(time(21, 0), time(7, 0), "block.sleep")
+        rules = a_ruleset(min_notice_hours=None, earliest_start=None, latest_end=None,
+                          protected_blocks=[sleep])
+        engine = RuleEngine(rules, now=NOW)
+
+        result = engine.evaluate(move(session, datetime(2026, 9, 10, 21, 30)), session, [])
+
+        assert result.reasons == [ReasonCode.PROTECTED_BLOCK]
+
+    def test_an_overnight_block_covers_the_next_morning(self):
+        session = a_session(duration_minutes=60)
+        sleep = ProtectedBlock(time(21, 0), time(7, 0), "block.sleep")
+        rules = a_ruleset(min_notice_hours=None, earliest_start=None, latest_end=None,
+                          protected_blocks=[sleep])
+        engine = RuleEngine(rules, now=NOW)
+
+        early = engine.evaluate(move(session, datetime(2026, 9, 11, 6, 0)), session, [])
+        after = engine.evaluate(move(session, datetime(2026, 9, 11, 7, 0)), session, [])
+
+        assert early.reasons == [ReasonCode.PROTECTED_BLOCK]
+        assert after.passed is True
+
+    def test_an_overnight_block_belongs_to_the_day_it_starts(self):
+        """A Friday-night block reaches into Saturday morning, not Friday morning."""
+        session = a_session(duration_minutes=60)
+        friday_night = ProtectedBlock(time(21, 0), time(7, 0), "block.sleep", weekdays=(4,))
+        rules = a_ruleset(min_notice_hours=None, earliest_start=None, latest_end=None,
+                          protected_blocks=[friday_night])
+        engine = RuleEngine(rules, now=NOW)
+
+        friday_morning = engine.evaluate(move(session, datetime(2026, 9, 11, 6, 0)), session, [])
+        saturday_morning = engine.evaluate(move(session, datetime(2026, 9, 12, 6, 0)), session, [])
+
+        assert friday_morning.passed is True
+        assert saturday_morning.reasons == [ReasonCode.PROTECTED_BLOCK]
+
+    def test_a_sibling_session_at_the_same_time_reaches_the_parent(self):
+        session = a_session()
+        sister = a_session(id="s9", start=datetime(2026, 9, 10, 16, 0), provider_person_id="lee")
+        engine = RuleEngine(a_ruleset(), now=NOW)
+
+        result = engine.evaluate(move(session, datetime(2026, 9, 10, 16, 0)), session, [],
+                                 siblings=[sister])
+
+        assert result.reasons == [ReasonCode.SIBLING_OVERLAP]
+
+    def test_the_buffer_also_separates_siblings(self):
+        """The parent needs the same travel time between two children's sessions."""
+        session = a_session(duration_minutes=60)
+        brother = a_session(id="s8", start=datetime(2026, 9, 10, 17, 15), duration_minutes=45)
+        engine = RuleEngine(a_ruleset(latest_end=None), now=NOW)
+
+        # Ends 17:00, brother starts 17:15: inside the 45-minute buffer.
+        result = engine.evaluate(move(session, datetime(2026, 9, 10, 16, 0)), session, [],
+                                 siblings=[brother])
+
+        assert result.reasons == [ReasonCode.SIBLING_OVERLAP]
+
+    def test_siblings_far_apart_do_not_get_in_the_way(self):
+        session = a_session(duration_minutes=60)
+        brother = a_session(id="s8", start=datetime(2026, 9, 10, 9, 0), duration_minutes=60)
+        engine = RuleEngine(a_ruleset(), now=NOW)
+
+        result = engine.evaluate(move(session, datetime(2026, 9, 10, 15, 0)), session, [],
+                                 siblings=[brother])
+
+        assert result.passed is True
+
+    def test_alternatives_step_around_a_sibling(self):
+        session = a_session()
+        sister = a_session(id="s9", start=datetime(2026, 9, 10, 16, 0), provider_person_id="lee")
+        engine = RuleEngine(a_ruleset(), now=NOW)
+        request = move(session, datetime(2026, 9, 10, 16, 0))
+
+        options = engine.alternatives(request, session, [session], siblings=[sister])
+
+        assert options
+        for option in options:
+            probe = move(session, option.start)
+            assert engine.evaluate(probe, session, [session], siblings=[sister]).passed is True
+
+    def test_no_alternative_is_already_in_the_past(self):
+        """With the notice rule off, earlier slots today must still be skipped."""
+        session = a_session(duration_minutes=60)
+        afternoon = datetime(2026, 9, 9, 14, 10)
+        engine = RuleEngine(a_ruleset(min_notice_hours=None, protected_blocks=[]), now=afternoon)
+        request = move(session, datetime(2026, 9, 9, 9, 0))
+
+        options = engine.alternatives(request, session, [])
+
+        assert options
+        assert all(option.start > afternoon for option in options)
+
+    def test_sibling_overlap_is_a_code_not_a_sentence(self):
+        assert ReasonCode.SIBLING_OVERLAP.value == "sibling_overlap"

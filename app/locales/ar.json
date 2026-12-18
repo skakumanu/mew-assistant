@@ -179,7 +179,8 @@
     "buffer": "قريب جدًا من جلسة أخرى",
     "max_per_week": "يتجاوز الحد الأسبوعي",
     "cancel_needs_approval": "الإلغاء يحتاج موافقتك",
-    "outside_allowed_days": "يوم غير مسموح به"
+    "outside_allowed_days": "يوم غير مسموح به",
+    "sibling_overlap": "يتعارض مع جلسة طفل آخر"
   },
   "blocks": {
     "block.midday": "فترة الظهر المحمية",
