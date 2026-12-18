@@ -6,6 +6,9 @@ All notable changes to the Mew Assistant project.
 
 ## [Unreleased]
 
+
+## [1.3.0] - December 17, 2026
+
 ### 🛡️ Safer for families with more than one child
 ([docs/features/family-scheduling-hardening/](docs/features/family-scheduling-hardening/))
 - **Siblings count as conflicts.** A change that lands on, or within the

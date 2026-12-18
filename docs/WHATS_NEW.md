@@ -43,7 +43,7 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
   change that fits your hours just happens, and every suggested time is a
   real time in your day.
 
-## Coming next
+## December 17, 2026
 
 - Mew now looks at all your children's schedules together. If a change for
   one child would clash with a brother's or sister's session, or leave you
