@@ -131,7 +131,21 @@
     "new_time_label": "New time",
     "move_session": "Move",
     "cancel_session": "Cancel session",
-    "cancel_session_confirm": "Cancel {title}? This can't be undone from here."
+    "cancel_session_confirm": "Cancel {title}? This can't be undone from here.",
+    "shortcut": {
+      "heading": "iPhone shortcut",
+      "intro": "A shortcut on your phone can ask for changes with this key. It can't approve anything or change your rules.",
+      "make": "Make a shortcut key",
+      "make_new": "Make a new key",
+      "turn_off": "Turn off the key",
+      "off_confirm": "Your shortcut will stop working until you make a new key. Turn it off?",
+      "copy": "Copy",
+      "copied": "Copied. Paste it into your shortcut now.",
+      "shown_once": "Copy this key now. Mew won't show it again, and any older key has stopped working.",
+      "on_used": "The key is on. Last used {when}.",
+      "on_unused": "The key is on. It hasn't been used yet.",
+      "off": "No key is on, so no shortcut can ask for changes."
+    }
   },
   "kid": {
     "my_day": "My day",

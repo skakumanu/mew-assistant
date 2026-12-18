@@ -62,3 +62,11 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 - Moving a session to a new time from the Mew screens works again. A change
   in the December 17 update made those moves fail with an error.
+
+## Coming next
+
+- You can ask Mew to move or skip a session from an iPhone shortcut, or by
+  saying "Hey Siri, Mew shortcut". Make a shortcut key on the Rules tab and
+  follow [the iPhone shortcut steps](IPHONE_SHORTCUT.md). The shortcut reads
+  the change back before sending it, and anything that breaks your rules
+  still waits for you on the screens.

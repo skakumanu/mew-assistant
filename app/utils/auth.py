@@ -6,6 +6,7 @@ Supports both JWT tokens and API keys for authentication.
 
 import hashlib
 import hmac
+import json
 import logging
 import os
 import secrets
@@ -433,3 +434,69 @@ def require_role(*roles: str):
         return current_user
 
     return role_checker
+
+
+# --- iPhone shortcut key ---------------------------------------------------
+#
+# A shortcut on a phone cannot read the screens' sign-in cookie, so a parent
+# can make one key for it. The key is deliberately narrow: it is accepted
+# only where ``get_voice_user`` is used (asking for a change out loud and
+# listing what can be changed), never by ``get_current_user``, so it cannot
+# approve, change rules or make another key.
+
+SHORTCUT_KEY_SCOPE = "voice_requests"
+SHORTCUT_KEY_NAME = "iPhone shortcut"
+SHORTCUT_KEY_DAYS = 365
+
+
+def _shortcut_key_user(api_key: str, db: Session) -> User:
+    key_hash = hmac.new(API_KEY_SALT, api_key.encode(), hashlib.sha256).hexdigest()
+    record = (
+        db.query(APIKey).filter(APIKey.key_hash == key_hash, APIKey.is_active.is_(True)).first()
+    )
+    invalid = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="This shortcut key isn't valid. Make a new one in Mew.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if record is None:
+        raise invalid
+
+    try:
+        scopes = json.loads(record.scopes or "[]")
+    except ValueError:
+        scopes = []
+    if SHORTCUT_KEY_SCOPE not in scopes:
+        raise invalid
+
+    if record.expires_at and record.expires_at < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This shortcut key has expired. Make a new one in Mew.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user = db.query(User).filter(User.id == record.user_id).first()
+    if user is None or not user.is_active:
+        raise invalid
+
+    record.last_used = datetime.utcnow()
+    db.commit()
+    return user
+
+
+async def get_voice_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
+) -> User:
+    """
+    Who is asking on a voice route: a signed-in person, or a shortcut key.
+
+    Anything that is not a shortcut key goes through ``get_current_user``
+    unchanged, so the screens and API clients behave exactly as before.
+    """
+    token = credentials.credentials if credentials is not None else None
+    if token and token.startswith("mew_"):
+        return _shortcut_key_user(token, db)
+    return await get_current_user(request, credentials, db)
