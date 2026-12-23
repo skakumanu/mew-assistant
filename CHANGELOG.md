@@ -7,6 +7,18 @@ All notable changes to the Mew Assistant project.
 ## [Unreleased]
 
 
+## [1.3.2] - December 23, 2026
+
+### 🔒 Sign-in checks
+([docs/features/sign-in-checks/](docs/features/sign-in-checks/))
+- **Retired the original `/mew/...` endpoints** (sessions, messages,
+  summaries). They predate three-persona scheduling, and no screen, calendar
+  or shortcut uses them. Stored rows and their tables are untouched.
+- **Every endpoint now needs a sign-in unless it is listed as public.**
+  `tests/test_sign_in_required.py` holds that list and fails when a new
+  endpoint is added without a sign-in check.
+
+
 ## [1.3.1] - December 18, 2026
 
 ### 🐛 Fixed
