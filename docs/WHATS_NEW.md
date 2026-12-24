@@ -68,3 +68,9 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 - We removed some early parts of Mew that no screen used any more, and added
   a check that everything holding your family's information asks for a
   sign-in. Nothing changes on your screens, and nothing you saved was deleted.
+
+## December 24, 2026
+
+- When you open a session to change it, the time box now shows the session's
+  real time. Before, it could show a time several hours off, and moving the
+  session without retyping the time would have moved it to that wrong time.
