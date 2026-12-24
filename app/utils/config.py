@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     # CHANGELOG.md's top *versioned* heading by tests/test_version.py.
     # Bump this (semver) in the same PR as a user-visible change, alongside
     # a matching CHANGELOG.md entry and git tag - see CLAUDE.md.
-    APP_VERSION: str = "1.3.2"
+    APP_VERSION: str = "1.3.3"
     ENVIRONMENT: str = "production"
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"

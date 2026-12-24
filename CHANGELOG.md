@@ -7,6 +7,17 @@ All notable changes to the Mew Assistant project.
 ## [Unreleased]
 
 
+## [1.3.3] - December 24, 2026
+
+### 🐛 Fixed
+- **Editing a session opened it at the wrong time.** The week tab's edit box
+  and the provider screen read `start_utc` ("2026-12-24T23:00:00", no zone)
+  with `new Date()`, which a browser takes as local time. West of UTC, a 3pm
+  session opened as 11pm, and pressing Move without retyping the time moved
+  it eight hours later. `mew.js` now reads a zoneless stored time as UTC
+  (`utcDate`).
+
+
 ## [1.3.2] - December 23, 2026
 
 ### 🔒 Sign-in checks
