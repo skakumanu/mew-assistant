@@ -65,6 +65,17 @@
     return timeLabel(probe);
   }
 
+  /**
+   * A stored moment, as a Date. The server sends UTC times without a zone
+   * ("2026-12-24T23:00:00"), and a browser reads a zoneless time as its own
+   * local time, so a 3pm Pacific session would open for editing as 11pm and
+   * pressing Move would shift it eight hours. Mark such a time as UTC first.
+   */
+  function utcDate(value) {
+    var text = String(value || '');
+    return new Date(/(?:Z|[+-]\d\d:?\d\d)$/i.test(text) ? text : text + 'Z');
+  }
+
   // ------------------------------------------------------------- DOM
 
   function el(tag, attrs, children) {
@@ -351,7 +362,7 @@
             parent.state.weekOpen = null;
           } else {
             parent.state.weekOpen = session.id;
-            parent.state.weekDraft = { newStart: new Date(session.start_utc) };
+            parent.state.weekDraft = { newStart: utcDate(session.start_utc) };
           }
           parent.renderWeek(parent.state.weekDays);
         }
@@ -1141,7 +1152,7 @@
     },
 
     draft: function (session) {
-      var start = new Date(session.start_utc);
+      var start = utcDate(session.start_utc);
       provider.state.draft = {
         date: start,
         minutes: start.getHours() * 60 + start.getMinutes(),

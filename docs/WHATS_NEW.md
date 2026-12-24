@@ -69,6 +69,12 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
   a check that everything holding your family's information asks for a
   sign-in. Nothing changes on your screens, and nothing you saved was deleted.
 
+## December 24, 2026
+
+- When you open a session to change it, the time box now shows the session's
+  real time. Before, it could show a time several hours off, and moving the
+  session without retyping the time would have moved it to that wrong time.
+
 ## Coming next
 
 - You can ask Mew to move or skip a session from an iPhone shortcut, or by
