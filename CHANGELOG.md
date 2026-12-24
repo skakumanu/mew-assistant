@@ -6,6 +6,9 @@ All notable changes to the Mew Assistant project.
 
 ## [Unreleased]
 
+
+## [1.4.0] - December 24, 2026
+
 ### 📱 iPhone shortcut key
 ([docs/IPHONE_SHORTCUT.md](docs/IPHONE_SHORTCUT.md))
 - **A key a shortcut can use.** A phone shortcut cannot read the screens'
