@@ -62,3 +62,9 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 
 - Moving a session to a new time from the Mew screens works again. A change
   in the December 17 update made those moves fail with an error.
+
+## December 23, 2026
+
+- We removed some early parts of Mew that no screen used any more, and added
+  a check that everything holding your family's information asks for a
+  sign-in. Nothing changes on your screens, and nothing you saved was deleted.

@@ -1,59 +1,37 @@
-"""Test message endpoints"""
+"""Test the message service, which the text-message webhooks still use."""
+
+from app.schemas.message import MessageIngest
+from app.services.message_service import MessageService
 
 
-def test_ingest_message(client):
-    """Test ingesting a message"""
-    response = client.post(
-        "/mew/ingest",
-        json={
-            "channel": "email",
-            "sender": "parent@example.com",
-            "subject": "Question about session",
-            "body": "When is the next tutoring session?",
-        },
-    )
-    assert response.status_code == 201
-    data = response.json()
-    assert data["channel"] == "email"
-    assert data["sender"] == "parent@example.com"
-    assert data["processed"] is False
-
-
-def test_batch_ingest(client):
-    """Test batch message ingestion"""
-    batch_data = {
-        "messages": [
-            {
-                "channel": "email",
-                "sender": f"user{i}@example.com",
-                "subject": f"Subject {i}",
-                "body": f"Message {i}",
-            }
-            for i in range(5)
-        ]
+def _message(**overrides):
+    fields = {
+        "channel": "email",
+        "sender": "parent@example.com",
+        "subject": "Question about session",
+        "body": "When is the next tutoring session?",
     }
-
-    response = client.post("/mew/ingest/batch", json=batch_data)
-    assert response.status_code == 201
-    data = response.json()
-    assert len(data) == 5
+    return MessageIngest(**{**fields, **overrides})
 
 
-def test_get_unprocessed_messages(client):
-    """Test retrieving unprocessed messages"""
-    # Ingest some messages
-    for i in range(3):
-        client.post(
-            "/mew/ingest",
-            json={
-                "channel": "sms",
-                "sender": f"+1234567890{i}",
-                "body": f"Test message {i}",
-            },
-        )
+def test_ingest_message(db_session):
+    message = MessageService(db_session).ingest_message(_message())
 
-    # Get unprocessed
-    response = client.get("/mew/messages/unprocessed")
-    assert response.status_code == 200
-    data = response.json()
-    assert len(data) >= 3
+    assert message.channel.value == "email"
+    assert message.sender == "parent@example.com"
+    assert message.processed is False
+
+
+def test_batch_ingest(db_session):
+    batch = [_message(sender=f"user{i}@example.com") for i in range(5)]
+
+    assert len(MessageService(db_session).ingest_batch(batch)) == 5
+
+
+def test_get_unprocessed_messages(db_session):
+    service = MessageService(db_session)
+    stored = [service.ingest_message(_message(sender=f"user{i}@example.com")) for i in range(3)]
+    service.mark_processed(stored[0].id)
+
+    waiting = service.get_unprocessed_messages()
+    assert {m.id for m in waiting} == {m.id for m in stored[1:]}

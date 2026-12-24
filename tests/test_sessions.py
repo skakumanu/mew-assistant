@@ -1,64 +1,36 @@
-"""Test session endpoints"""
+"""Test the session service, which the voice pipeline still uses."""
+
+from app.schemas.session import SessionCreate
+from app.services.session_service import SessionService
 
 
-def test_create_session(client):
-    """Test creating a new session"""
-    response = client.post(
-        "/mew/session",
-        json={
-            "user_id": "test_user_001",
-            "session_type": "tutoring",
-            "title": "Math Homework",
-            "priority": "normal",
-        },
+def _create(service, user_id, title="Math Homework", session_type="tutoring"):
+    return service.create_session(
+        SessionCreate(user_id=user_id, session_type=session_type, title=title)
     )
-    assert response.status_code == 201
-    data = response.json()
-    assert data["user_id"] == "test_user_001"
-    assert data["session_type"] == "tutoring"
-    assert data["status"] == "pending"
 
 
-def test_get_session(client):
-    """Test retrieving a session"""
-    # Create a session first
-    create_response = client.post(
-        "/mew/session",
-        json={
-            "user_id": "test_user_002",
-            "session_type": "scheduling",
-            "title": "Doctor Appointment",
-            "priority": "high",
-        },
-    )
-    session_id = create_response.json()["id"]
+def test_create_session(db_session):
+    session = _create(SessionService(db_session), "test_user_001")
 
-    # Get the session
-    response = client.get(f"/mew/session/{session_id}")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["id"] == session_id
-    assert data["user_id"] == "test_user_002"
+    assert session.user_id == "test_user_001"
+    assert session.session_type == "tutoring"
+    assert session.status.value == "pending"
 
 
-def test_list_user_sessions(client):
-    """Test listing sessions for a user"""
-    user_id = "test_user_003"
+def test_get_session(db_session):
+    service = SessionService(db_session)
+    created = _create(service, "test_user_002", "Doctor Appointment", "scheduling")
 
-    # Create multiple sessions
+    found = service.get_session(created.id)
+    assert found.id == created.id
+    assert found.user_id == "test_user_002"
+
+
+def test_list_user_sessions(db_session):
+    service = SessionService(db_session)
     for i in range(3):
-        client.post(
-            "/mew/session",
-            json={
-                "user_id": user_id,
-                "session_type": "tutoring",
-                "title": f"Session {i}",
-                "priority": "normal",
-            },
-        )
+        _create(service, "test_user_003", f"Session {i}")
+    _create(service, "someone_else")
 
-    # List sessions
-    response = client.get(f"/mew/sessions/user/{user_id}")
-    assert response.status_code == 200
-    data = response.json()
-    assert len(data) == 3
+    assert len(service.get_user_sessions("test_user_003")) == 3

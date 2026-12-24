@@ -70,7 +70,6 @@ from .routers import (
     debug_router,
     kid_calendar_oauth_router,
     kid_router,
-    message_router,
     mew_ui_router,
     mobile_router,
     notifications_router,
@@ -80,9 +79,7 @@ from .routers import (
     parent_log_router,
     provider_router,
     rules_router,
-    session_router,
     smart_approval_router,
-    summary_router,
     voice_requests_router,
     voice_router,
     webhooks_router,
@@ -92,9 +89,6 @@ app.include_router(auth_router, tags=["auth"])
 app.include_router(oauth_workos_router, tags=["auth"])
 app.include_router(calendar_web_router, tags=["calendar-web"])
 app.include_router(debug_router, tags=["debug"])
-app.include_router(session_router, tags=["sessions"])
-app.include_router(message_router, tags=["messages"])
-app.include_router(summary_router, tags=["summaries"])
 app.include_router(calendar_router, tags=["calendar"])
 app.include_router(mobile_router, tags=["mobile"])
 app.include_router(voice_router, tags=["voice"])

@@ -89,44 +89,6 @@ def test_user(db_session):
     return user
 
 
-@pytest.fixture
-def sample_user():
-    """Sample user data for testing."""
-    return {
-        "user_id": "test_user_001",
-        "email": "test@example.com",
-        "phone": "+1234567890",
-        "name": "Test User",
-    }
-
-
-@pytest.fixture
-def sample_ingest_data():
-    """Sample ingestion data for testing."""
-    return {
-        "channel": "email",
-        "sender": "parent@example.com",
-        "body": "Can we schedule a tutoring session for tomorrow at 3pm?",
-        "subject": "Tutoring Request",
-    }
-
-
-@pytest.fixture
-def sample_confirmation_data():
-    """Sample confirmation data for testing."""
-    return {
-        "session_id": "sess_12345",
-        "user_id": "test_user_001",
-        "action_type": "schedule_tutoring",
-        "details": {
-            "date": "2024-01-16",
-            "time": "15:00",
-            "subject": "Math",
-            "duration_minutes": 60,
-        },
-    }
-
-
 # ---------------------------------------------------------------------------
 # Three-persona scheduling fixtures, shared by the scheduling test modules.
 # ---------------------------------------------------------------------------
