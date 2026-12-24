@@ -446,6 +446,94 @@
         parent.applyCaregiverTerm(rules);
         parent.renderRules(host, rules);
       }).catch(function () { failed(host); });
+      parent.loadShortcutKey();
+    },
+
+    /**
+     * The iPhone shortcut key. A shortcut cannot read this page's sign-in
+     * cookie, so a parent makes one narrow key here and pastes it in. The
+     * key is shown once, right after it is made, and never again.
+     */
+    loadShortcutKey: function () {
+      var host = document.getElementById('parent-shortcut');
+      if (!host) return;
+      api('/voice/shortcut-key').then(function (state) {
+        parent.renderShortcutKey(host, state, null);
+      }).catch(function () { failed(host); });
+    },
+
+    renderShortcutKey: function (host, state, freshKey) {
+      clear(host);
+      var statusMsg = el('p', { class: 'field-label', role: 'status' });
+
+      function make() {
+        api('/voice/shortcut-key', { method: 'POST' }).then(function (made) {
+          parent.renderShortcutKey(host, made, made.key);
+        }).catch(function (err) { statusMsg.textContent = (err && err.detail) || t('ui.error'); });
+      }
+
+      function turnOff() {
+        if (!global.confirm(t('parent.shortcut.off_confirm'))) return;
+        api('/voice/shortcut-key', { method: 'DELETE' }).then(function () {
+          parent.renderShortcutKey(host, { active: false }, null);
+        }).catch(function (err) { statusMsg.textContent = (err && err.detail) || t('ui.error'); });
+      }
+
+      var children = [
+        el('h3', { class: 'provider-card__name', text: t('parent.shortcut.heading') }),
+        el('p', { class: 'field-label', text: t('parent.shortcut.intro') })
+      ];
+
+      if (freshKey) {
+        var keyBox = el('input', {
+          type: 'text', readonly: 'readonly', value: freshKey,
+          'aria-label': t('parent.shortcut.heading'),
+          onfocus: function (event) { event.target.select(); }
+        });
+        var copyBtn = el('button', {
+          class: 'btn btn--primary', type: 'button', text: t('parent.shortcut.copy'),
+          onclick: function () {
+            keyBox.select();
+            var done = function () { statusMsg.textContent = t('parent.shortcut.copied'); };
+            if (global.navigator.clipboard && global.navigator.clipboard.writeText) {
+              global.navigator.clipboard.writeText(freshKey).then(done, function () {
+                global.document.execCommand('copy');
+                done();
+              });
+            } else {
+              global.document.execCommand('copy');
+              done();
+            }
+          }
+        });
+        children.push(el('p', { class: 'field-label', text: t('parent.shortcut.shown_once') }));
+        children.push(el('div', { class: 'actions' }, [keyBox, copyBtn]));
+      } else if (state && state.active) {
+        children.push(el('p', {
+          class: 'field-label',
+          text: state.last_used
+            ? t('parent.shortcut.on_used', { when: new Date(state.last_used + 'Z').toLocaleString(global.MEW.locale) })
+            : t('parent.shortcut.on_unused')
+        }));
+      } else {
+        children.push(el('p', { class: 'field-label', text: t('parent.shortcut.off') }));
+      }
+
+      var actions = [el('button', {
+        class: state && state.active ? 'btn btn--quiet' : 'btn btn--primary',
+        type: 'button',
+        text: state && state.active ? t('parent.shortcut.make_new') : t('parent.shortcut.make'),
+        onclick: make
+      })];
+      if (state && state.active) {
+        actions.push(el('button', {
+          class: 'btn btn--quiet', type: 'button', text: t('parent.shortcut.turn_off'), onclick: turnOff
+        }));
+      }
+      children.push(el('div', { class: 'actions' }, actions));
+      children.push(statusMsg);
+
+      host.appendChild(el('article', { class: 'provider-card', style: 'margin-top:16px' }, children));
     },
 
     /**

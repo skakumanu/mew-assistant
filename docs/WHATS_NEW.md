@@ -74,3 +74,8 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 - When you open a session to change it, the time box now shows the session's
   real time. Before, it could show a time several hours off, and moving the
   session without retyping the time would have moved it to that wrong time.
+- You can ask Mew to move or skip a session from an iPhone shortcut, or by
+  saying "Hey Siri, Mew shortcut". Make a shortcut key on the Rules tab and
+  follow [the iPhone shortcut steps](IPHONE_SHORTCUT.md). The shortcut reads
+  the change back before sending it, and anything that breaks your rules
+  still waits for you on the screens.

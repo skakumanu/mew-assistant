@@ -22,6 +22,7 @@ from .requests import router as change_requests_router
 from .rules import router as rules_router
 from .smart_approval import router as smart_approval_router
 from .voice import router as voice_router
+from .shortcut_key import router as shortcut_key_router
 from .voice_requests import router as voice_requests_router
 from .webhooks import router as webhooks_router
 
@@ -42,6 +43,7 @@ __all__ = [
     "notifications_router",
     "onboarding_setup_router",
     "mew_ui_router",
+    "shortcut_key_router",
     "voice_requests_router",
     "voice_router",
     "oauth_workos_router",

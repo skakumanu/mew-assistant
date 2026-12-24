@@ -79,6 +79,7 @@ from .routers import (
     parent_log_router,
     provider_router,
     rules_router,
+    shortcut_key_router,
     smart_approval_router,
     voice_requests_router,
     voice_router,
@@ -122,6 +123,9 @@ app.include_router(mew_ui_router, tags=["mew-ui"])
 
 # Voice may REQUEST anything and approve nothing.
 app.include_router(voice_requests_router, tags=["voice"])
+# The iPhone shortcut's key and its list of sessions; the key is accepted by
+# the voice routes only.
+app.include_router(shortcut_key_router, tags=["voice"])
 
 # Inbound SMS/WhatsApp from Twilio - every message-processing endpoint
 # verifies the Twilio signature before touching anything.
