@@ -3,7 +3,6 @@
 from .auth import LoginRequest, LoginResponse, Token, UserCreate, UserResponse, UserUpdate
 from .message import MessageIngest, MessageResponse
 from .session import SessionConfirm, SessionCreate, SessionResponse, SessionUpdate
-from .summary import SummaryRequest, SummaryResponse
 from .voice import SupportedLanguagesResponse, VoiceCommandResponse, VoiceSessionResponse
 
 __all__ = [
@@ -19,8 +18,6 @@ __all__ = [
     "SessionUpdate",
     "MessageIngest",
     "MessageResponse",
-    "SummaryRequest",
-    "SummaryResponse",
     "VoiceCommandResponse",
     "VoiceSessionResponse",
     "SupportedLanguagesResponse",

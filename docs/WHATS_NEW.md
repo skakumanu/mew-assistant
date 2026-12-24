@@ -57,3 +57,14 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 - Evening and overnight quiet times (like 9pm to 7am) are now respected, and
   a session can no longer slip past your latest time by running past
   midnight.
+
+## December 18, 2026
+
+- Moving a session to a new time from the Mew screens works again. A change
+  in the December 17 update made those moves fail with an error.
+
+## December 23, 2026
+
+- We removed some early parts of Mew that no screen used any more, and added
+  a check that everything holding your family's information asks for a
+  sign-in. Nothing changes on your screens, and nothing you saved was deleted.

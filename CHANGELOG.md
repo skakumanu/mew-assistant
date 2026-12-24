@@ -7,6 +7,28 @@ All notable changes to the Mew Assistant project.
 ## [Unreleased]
 
 
+## [1.3.2] - December 23, 2026
+
+### 🔒 Sign-in checks
+([docs/features/sign-in-checks/](docs/features/sign-in-checks/))
+- **Retired the original `/mew/...` endpoints** (sessions, messages,
+  summaries). They predate three-persona scheduling, and no screen, calendar
+  or shortcut uses them. Stored rows and their tables are untouched.
+- **Every endpoint now needs a sign-in unless it is listed as public.**
+  `tests/test_sign_in_required.py` holds that list and fails when a new
+  endpoint is added without a sign-in check.
+
+
+## [1.3.1] - December 18, 2026
+
+### 🐛 Fixed
+- **Moving a session from the screens failed with a server error.** 1.3.0's
+  past-time check compared the screens' `toISOString()` time ("...Z") with
+  the plain UTC "now" and raised `TypeError`. `ChangeRequestService.submit()`
+  now turns any zoned time into plain UTC first (`locale.as_utc`), and
+  `/voice/requests` does the same before building its read-back.
+
+
 ## [1.3.0] - December 17, 2026
 
 ### 🛡️ Safer for families with more than one child
