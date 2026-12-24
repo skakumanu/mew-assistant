@@ -68,3 +68,11 @@ behind each release, see [`CHANGELOG.md`](../CHANGELOG.md).
 - We removed some early parts of Mew that no screen used any more, and added
   a check that everything holding your family's information asks for a
   sign-in. Nothing changes on your screens, and nothing you saved was deleted.
+
+## Coming next
+
+- You can ask Mew to move or skip a session from an iPhone shortcut, or by
+  saying "Hey Siri, Mew shortcut". Make a shortcut key on the Rules tab and
+  follow [the iPhone shortcut steps](IPHONE_SHORTCUT.md). The shortcut reads
+  the change back before sending it, and anything that breaks your rules
+  still waits for you on the screens.

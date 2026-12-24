@@ -131,7 +131,21 @@
     "new_time_label": "Nueva hora",
     "move_session": "Mover",
     "cancel_session": "Cancelar sesión",
-    "cancel_session_confirm": "¿Cancelar {title}? Esto no se puede deshacer desde aquí."
+    "cancel_session_confirm": "¿Cancelar {title}? Esto no se puede deshacer desde aquí.",
+    "shortcut": {
+      "heading": "Atajo del iPhone",
+      "intro": "Un atajo en tu teléfono puede pedir cambios con esta clave. No puede aprobar nada ni cambiar tus reglas.",
+      "make": "Crear una clave para el atajo",
+      "make_new": "Crear una clave nueva",
+      "turn_off": "Desactivar la clave",
+      "off_confirm": "Tu atajo dejará de funcionar hasta que crees una clave nueva. ¿Desactivarla?",
+      "copy": "Copiar",
+      "copied": "Copiada. Pégala ahora en tu atajo.",
+      "shown_once": "Copia esta clave ahora. Mew no la volverá a mostrar, y cualquier clave anterior ya no funciona.",
+      "on_used": "La clave está activa. Último uso: {when}.",
+      "on_unused": "La clave está activa. Todavía no se ha usado.",
+      "off": "No hay ninguna clave activa, así que ningún atajo puede pedir cambios."
+    }
   },
   "kid": {
     "my_day": "Mi día",
