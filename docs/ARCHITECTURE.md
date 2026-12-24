@@ -48,7 +48,7 @@ approve/park branches in full; this is the same loop, one level up.
 
 ## 3. Router layer map
 
-`app/routers/`, 24 files, grouped by concern:
+`app/routers/`, 26 files, grouped by concern:
 
 - **Sign-in & auth**: `auth.py`, `oauth_workos.py`, `oauth_success_page.py`
 - **The scheduling loop**: `requests.py` (`change_requests_router`),
@@ -57,9 +57,9 @@ approve/park branches in full; this is the same loop, one level up.
 - **Calendar**: `calendar.py`, `calendar_web.py`, `calendar_oauth.py`,
   `calendar_sync.py`, `kid_calendar_oauth.py`
 - **Voice**: `voice.py`, `voice_requests.py`, `voice_platforms.py`
-- **Setup & onboarding**: `onboarding_setup.py`, `session.py`
-- **Cross-cutting / other**: `mew_ui.py`, `mobile.py`, `message.py`,
-  `summary.py`, `notifications.py`, `webhooks.py`, `ai_scheduler.py`,
+- **Setup & onboarding**: `onboarding_setup.py`
+- **Cross-cutting / other**: `mew_ui.py`, `mobile.py`,
+  `notifications.py`, `webhooks.py`, `ai_scheduler.py`,
   `landing.py`, `debug_page.py`
 
 ## 4. Data model
@@ -99,7 +99,7 @@ claim they are part of the current scheduling loop above.
 - **Cross-cutting / other**: `ai_scheduler_service.py`, `ai_service.py`,
   `approval_service.py`, `caregiver.py`, `kid_service.py`,
   `message_service.py`, `mobile_service.py`, `scheduler.py`,
-  `summary_service.py`, `tutor.py`
+  `tutor.py`
 
 ## 6. Deployment topology
 
